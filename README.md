@@ -1,6 +1,6 @@
 # nass-mcp: Arabic text tools for any MCP client, with measured accuracy
 
-[![ci](https://github.com/Cavendish02/nass-mcp/actions/workflows/ci.yml/badge.svg)](https://github.com/Cavendish02/nass-mcp/actions/workflows/ci.yml)
+[![ci](https://github.com/iam-kyuubi/nass-mcp/actions/workflows/ci.yml/badge.svg)](https://github.com/iam-kyuubi/nass-mcp/actions/workflows/ci.yml)
 ![python](https://img.shields.io/badge/python-3.10%2B-blue) [![pypi](https://img.shields.io/pypi/v/nass-mcp)](https://pypi.org/project/nass-mcp/) ![license](https://img.shields.io/badge/license-MIT-green)
 
 `nass` (نص) gives Claude Desktop, Cursor or any MCP client 10 Arabic text tools: normalization, diacritics removal, MSA/Egyptian/Gulf dialect detection, transliteration, Arabic-aware BM25 search over a local folder, Hijri↔Gregorian dates, numbers to words (with SAR/EGP/AED/KWD/USD) and text stats. It is pure Python, downloads no model and needs no API key. **Every tool that can be measured on public data has its number below, and CI recomputes it on each push.**
@@ -100,7 +100,7 @@ Claude Desktop (`claude_desktop_config.json`) or Cursor (`.cursor/mcp.json`):
 From source:
 
 ```bash
-git clone https://github.com/Cavendish02/nass-mcp && cd nass-mcp
+git clone https://github.com/iam-kyuubi/nass-mcp && cd nass-mcp
 pip install -e ".[dev]" && pytest && python -m bench.run_all --check
 ```
 
@@ -110,4 +110,4 @@ I built it alone: the tool design, the normalization and dialect code (adapted f
 
 ## Author
 
-Mohammed Abdullah, Full-Stack & AI Engineer: I build AI features and measure whether they actually work. [GitHub](https://github.com/Cavendish02) · [Website](https://cavendish02.github.io)
+Mohammed Abdullah, Full-Stack & AI Engineer: I build AI features and measure whether they actually work. [GitHub](https://github.com/iam-kyuubi) · [Website](https://cavendish02.github.io)

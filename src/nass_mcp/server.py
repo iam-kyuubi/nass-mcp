@@ -9,7 +9,7 @@ from . import normalize as norm
 
 mcp = MCPServer(
     "nass-mcp",
-    instructions="Arabic text tools. Benchmarks for each tool: https://github.com/Cavendish02/nass-mcp",
+    instructions="Arabic text tools. Benchmarks for each tool: https://github.com/iam-kyuubi/nass-mcp",
 )
 
 
