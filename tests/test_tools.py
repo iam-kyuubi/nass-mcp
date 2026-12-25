@@ -127,7 +127,6 @@ def test_number_to_words_currency():
         numbers.number_to_words(10**12)
 
 
-
 def test_number_to_words_qar():
     assert numbers.number_to_words(1.5, "QAR") == "واحد ريال وخمسون درهم"
 
