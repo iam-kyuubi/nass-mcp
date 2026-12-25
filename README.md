@@ -108,6 +108,10 @@ pip install -e ".[dev]" && pytest && python -m bench.run_all --check
 
 I built it alone: the tool design, the normalization and dialect code (adapted from my earlier Arabic RAG work), the number speller, the benchmark harness and the CI gate.
 
+## Contributing
+
+Contributions are welcome, especially from native speakers of any Arabic dialect. Start with [CONTRIBUTING.md](CONTRIBUTING.md), the [good first issues](https://github.com/iam-kyuubi/nass-mcp/labels/good%20first%20issue) and the [roadmap](ROADMAP.md).
+
 ## Author
 
 Mohammed Abdullah, Full-Stack & AI Engineer: I build AI features and measure whether they actually work. [GitHub](https://github.com/iam-kyuubi) · [Website](https://cavendish02.github.io)

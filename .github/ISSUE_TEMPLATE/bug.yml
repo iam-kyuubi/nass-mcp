@@ -1,0 +1,19 @@
+name: Bug report
+description: A tool gave a wrong or broken result
+labels: [bug]
+body:
+  - type: input
+    id: tool
+    attributes: {label: Tool, placeholder: detect_dialect}
+    validations: {required: true}
+  - type: textarea
+    id: input
+    attributes: {label: Input you sent}
+    validations: {required: true}
+  - type: textarea
+    id: expected
+    attributes: {label: What you expected vs what you got}
+    validations: {required: true}
+  - type: input
+    id: version
+    attributes: {label: nass-mcp version and MCP client, placeholder: 0.1.0 / Claude Desktop}

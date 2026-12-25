@@ -1,0 +1,12 @@
+name: Dialect marker / misclassification
+description: A text was labelled with the wrong dialect, or you want to suggest marker words
+labels: [dialect-data]
+body:
+  - type: dropdown
+    id: dialect
+    attributes: {label: Dialect, options: [Egyptian, Gulf, Levantine, Iraqi, Maghrebi, Sudanese, Other]}
+    validations: {required: true}
+  - type: textarea
+    id: examples
+    attributes: {label: Example sentences or marker words, description: "One per line. Say why each word is typical of the dialect and rare in MSA."}
+    validations: {required: true}
