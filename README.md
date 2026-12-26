@@ -83,6 +83,12 @@ bench/  downloads the public parquet files, writes eval/results.{md,json}
 - **Counted-noun agreement for currencies** is simplified: it returns "واحد دينار" rather than "دينار واحد", and gives no accusative ("ريالًا").
 - **Levantine, Maghrebi and Iraqi are out of scope.** Such text is labelled MSA or the nearest of the three classes.
 
+## Try it on Glama
+
+[![nass-mcp on Glama](https://glama.ai/mcp/servers/iam-kyuubi/nass-mcp/badge)](https://glama.ai/mcp/servers/iam-kyuubi/nass-mcp)
+
+The [Glama listing](https://glama.ai/mcp/servers/iam-kyuubi/nass-mcp) lets you browse the tools, check the server's quality score and test it online with the [MCP Inspector](https://glama.ai/mcp/inspector) before installing.
+
 ## Install
 
 ```bash
