@@ -118,6 +118,17 @@ I built it alone: the tool design, the normalization and dialect code (adapted f
 
 Contributions are welcome, especially from native speakers of any Arabic dialect. Start with [CONTRIBUTING.md](CONTRIBUTING.md), the [good first issues](https://github.com/iam-kyuubi/nass-mcp/labels/good%20first%20issue) and the [roadmap](ROADMAP.md).
 
+### Contributors
+
+<!-- ALL-CONTRIBUTORS-LIST:START - Do not remove or modify this section -->
+<table>
+  <tr>
+    <td align="center"><a href="https://github.com/moaedsamer"><img src="https://avatars.githubusercontent.com/moaedsamer?s=80" width="80px;" alt=""/><br /><sub><b>moaedsamer</b></sub></a><br />💻 ⚠️</td>
+    <td align="center"><a href="https://github.com/aaqilmohamedkt"><img src="https://avatars.githubusercontent.com/aaqilmohamedkt?s=80" width="80px;" alt=""/><br /><sub><b>aaqilmohamedkt</b></sub></a><br />💻 ⚠️</td>
+  </tr>
+</table>
+<!-- ALL-CONTRIBUTORS-LIST:END -->
+
 ## Author
 
 Mohammed Abdullah, Full-Stack & AI Engineer: I build AI features and measure whether they actually work. [GitHub](https://github.com/iam-kyuubi) · [Website](https://cavendish02.github.io)

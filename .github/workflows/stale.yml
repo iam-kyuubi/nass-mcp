@@ -1,0 +1,23 @@
+name: stale
+
+on:
+  schedule:
+    - cron: '0 6 * * 1'
+  workflow_dispatch:
+
+permissions:
+  issues: write
+  pull-requests: write
+
+jobs:
+  stale:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/stale@v9
+        with:
+          days-before-stale: 45
+          days-before-close: 14
+          exempt-issue-labels: 'good first issue,help wanted,dialect-data,pinned'
+          exempt-assignees: ''
+          stale-issue-message: 'No activity for 45 days. Comment if this is still relevant, otherwise it closes in 14 days.'
+          stale-pr-message: 'No activity for 45 days. Push or comment to keep it open; I am happy to help finish it.'

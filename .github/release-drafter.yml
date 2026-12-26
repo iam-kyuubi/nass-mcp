@@ -1,0 +1,23 @@
+name-template: 'v$RESOLVED_VERSION'
+tag-template: 'v$RESOLVED_VERSION'
+categories:
+  - title: '🚀 Features'
+    labels: [enhancement]
+  - title: '🗣️ Dialects'
+    labels: [dialect-data]
+  - title: '🔢 Numbers'
+    labels: [numbers]
+  - title: '🐛 Fixes'
+    labels: [bug]
+  - title: '📚 Docs'
+    labels: [documentation]
+change-template: '- $TITLE (#$NUMBER) by @$AUTHOR'
+version-resolver:
+  minor:
+    labels: [enhancement, dialect-data, numbers]
+  default: patch
+template: |
+  ## Changes
+  $CHANGES
+
+  Thanks to everyone who contributed: $CONTRIBUTORS

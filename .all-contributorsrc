@@ -1,0 +1,14 @@
+{
+  "projectName": "nass-mcp",
+  "projectOwner": "iam-kyuubi",
+  "repoType": "github",
+  "repoHost": "https://github.com",
+  "files": ["README.md"],
+  "imageSize": 80,
+  "commit": false,
+  "contributorsPerLine": 7,
+  "contributors": [
+    {"login": "moaedsamer", "name": "moaedsamer", "avatar_url": "https://avatars.githubusercontent.com/moaedsamer", "profile": "https://github.com/moaedsamer", "contributions": ["code", "test"]},
+    {"login": "aaqilmohamedkt", "name": "aaqilmohamedkt", "avatar_url": "https://avatars.githubusercontent.com/aaqilmohamedkt", "profile": "https://github.com/aaqilmohamedkt", "contributions": ["code", "test"]}
+  ]
+}
