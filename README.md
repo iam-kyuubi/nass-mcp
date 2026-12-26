@@ -1,5 +1,7 @@
 # nass-mcp: Arabic text tools for any MCP client, with measured accuracy
 
+[العربية](README.ar.md)
+
 [![ci](https://github.com/iam-kyuubi/nass-mcp/actions/workflows/ci.yml/badge.svg)](https://github.com/iam-kyuubi/nass-mcp/actions/workflows/ci.yml)
 ![python](https://img.shields.io/badge/python-3.10%2B-blue) [![pypi](https://img.shields.io/pypi/v/nass-mcp)](https://pypi.org/project/nass-mcp/) ![license](https://img.shields.io/badge/license-MIT-green)
 
