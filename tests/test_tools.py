@@ -145,3 +145,21 @@ def test_number_to_words_mad():
 
 def test_number_to_words_iqd():
     assert numbers.number_to_words(1.5, "IQD") == "واحد دينار وخمسمائة فلس"
+
+
+@pytest.mark.parametrize(
+    "amount,currency,expected",
+    [
+        (3.250, "KWD", "ثلاثة دينار ومئتان وخمسون فلس"),
+        ("3.005", "kwd", "ثلاثة دينار وخمسة فلس"),
+        (10.999, "KWD", "عشرة دينار وتسعمائة وتسعة وتسعون فلس"),
+        (10.9999, "KWD", "أحد عشر دينار"),
+        (2.500, "BHD", "اثنان دينار وخمسمائة فلس"),
+        (1.050, "BHD", "واحد دينار وخمسون فلس"),
+        (5.750, "OMR", "خمسة ريال وسبعمائة وخمسون بيسة"),
+        (10.9999, "omr", "أحد عشر ريال"),
+        (4, "OMR", "أربعة ريال"),
+    ],
+)
+def test_number_to_words_1000_based_currencies(amount, currency, expected):
+    assert numbers.number_to_words(amount, currency) == expected
