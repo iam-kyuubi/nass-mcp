@@ -3,7 +3,7 @@
 [![ci](https://github.com/iam-kyuubi/nass-mcp/actions/workflows/ci.yml/badge.svg)](https://github.com/iam-kyuubi/nass-mcp/actions/workflows/ci.yml)
 ![python](https://img.shields.io/badge/python-3.10%2B-blue) [![pypi](https://img.shields.io/pypi/v/nass-mcp)](https://pypi.org/project/nass-mcp/) ![license](https://img.shields.io/badge/license-MIT-green)
 
-`nass` (نص) gives Claude Desktop, Cursor or any MCP client 10 Arabic text tools: normalization, diacritics removal, MSA/Egyptian/Gulf dialect detection, transliteration, Arabic-aware BM25 search over a local folder, Hijri↔Gregorian dates, numbers to words (with SAR/EGP/AED/KWD/BHD/OMR/USD) and text stats. It is pure Python, downloads no model and needs no API key. **Every tool that can be measured on public data has its number below, and CI recomputes it on each push.**
+`nass` (نص) gives Claude Desktop, Cursor or any MCP client 10 Arabic text tools: normalization, diacritics removal, MSA/Egyptian/Gulf dialect detection, transliteration, Arabic-aware BM25 search over a local folder, Hijri↔Gregorian dates, numbers to words (with SAR/EGP/AED/KWD/BHD/OMR/QAR/JOD/SDG/MAD/IQD/USD) and text stats. It is pure Python, downloads no model and needs no API key. **Every tool that can be measured on public data has its number below, and CI recomputes it on each push.**
 
 <!-- mcp-name: io.github.Cavendish02/nass-mcp -->
 

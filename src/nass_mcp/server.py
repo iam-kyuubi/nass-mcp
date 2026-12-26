@@ -74,7 +74,7 @@ def gregorian_to_hijri(year: int, month: int, day: int) -> dict:
 @mcp.tool()
 def number_to_words(number: float, currency: str | None = None) -> str:
     """Write a number in Arabic words, e.g. for invoices and cheques.
-    Optional currency: SAR, EGP, AED, KWD, BHD, OMR, USD."""
+    Optional currency: SAR, EGP, AED, KWD, BHD, OMR, QAR, JOD, SDG, MAD, IQD, USD."""
     return numbers.number_to_words(number, currency)
 
 
