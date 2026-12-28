@@ -22,6 +22,13 @@ def normalize_arabic(text: str, remove_diacritics: bool = True, unify_teh_marbut
 
 
 @mcp.tool()
+def to_arabic_digits(text: str, persian: bool = False) -> str:
+    """Convert ASCII digits 0-9 to Arabic-Indic digits (٠١٢٣٤٥٦٧٨٩), or to
+    Persian digits (۰۱۲۳۴۵۶۷۸۹) when persian=True."""
+    return norm.to_arabic_digits(text, persian=persian)
+
+
+@mcp.tool()
 def strip_diacritics(text: str) -> str:
     """Remove tashkeel (fatha, damma, kasra, tanween, shadda, sukun) and Quranic marks;
     letters are left unchanged."""
