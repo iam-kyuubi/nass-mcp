@@ -18,5 +18,5 @@ async def _run():
 
 def test_stdio_round_trip():
     names, content = anyio.run(_run)
-    assert "search_folder" in names and len(names) == 10
+    assert "search_folder" in names and len(names) == 11
     assert "gulf" in content

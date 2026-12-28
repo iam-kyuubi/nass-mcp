@@ -28,6 +28,16 @@ def test_strip_diacritics_keeps_letters():
     assert normalize.strip_diacritics("بِسْمِ اللَّهِ الرَّحْمَٰنِ") == "بسم الله الرحمن"
 
 
+def test_to_arabic_digits_and_round_trip():
+    sample = "Order 2026-12 / رقم 45"
+    arabic = normalize.to_arabic_digits(sample)
+    persian = normalize.to_arabic_digits(sample, persian=True)
+    assert arabic == "Order ٢٠٢٦-١٢ / رقم ٤٥"
+    assert persian == "Order ۲۰۲۶-۱۲ / رقم ۴۵"
+    assert normalize.normalize_digits(arabic) == sample
+    assert normalize.normalize_digits(persian) == sample
+
+
 def test_tokenize_strips_prefix_and_stopwords():
     assert normalize.tokenize("في المدرسة والكتاب") == ["مدرسه", "كتاب"]
 

@@ -11,6 +11,8 @@ _DIACRITICS = re.compile("[ؐ-ًؚ-ْٰۖ-ۭ]")
 _TATWEEL = "ـ"
 _ALEF = re.compile("[آأإٱ]")  # آ أ إ ٱ
 _DIGITS = str.maketrans("٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹", "01234567890123456789")
+_ARABIC_INDIC_DIGITS = str.maketrans("0123456789", "٠١٢٣٤٥٦٧٨٩")
+_PERSIAN_DIGITS = str.maketrans("0123456789", "۰۱۲۳۴۵۶۷۸۹")
 _PUNCT = str.maketrans({"،": ",", "؛": ";", "؟": "?"})
 _REPEAT = re.compile(r"([^\d\s])\1{2,}")  # "هلااااا" -> "هلا", digits untouched
 _WS = re.compile(r"\s+")
@@ -52,6 +54,10 @@ def normalize_hamza_seats(text: str) -> str:
 
 def normalize_digits(text: str) -> str:
     return text.translate(_DIGITS)
+
+
+def to_arabic_digits(text: str, persian: bool = False) -> str:
+    return text.translate(_PERSIAN_DIGITS if persian else _ARABIC_INDIC_DIGITS)
 
 
 def collapse_repeats(text: str) -> str:

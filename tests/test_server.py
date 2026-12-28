@@ -4,6 +4,7 @@ from nass_mcp.server import mcp
 
 EXPECTED = {
     "normalize_arabic",
+    "to_arabic_digits",
     "strip_diacritics",
     "detect_dialect",
     "transliterate",
