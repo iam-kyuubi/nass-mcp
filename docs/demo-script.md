@@ -5,7 +5,7 @@ Setup: Claude Desktop with nass-mcp in `claude_desktop_config.json`, and a folde
 | # | Prompt | Tool shown | Expected on screen |
 | --- | --- | --- | --- |
 | 1 | وش لهجة هذا النص: "والله الحين ما أقدر أجي، وش تبي؟" | detect_dialect | gulf, markers الحين / وش / تبي |
-| 2 | اكتب 1250.50 ريال بالحروف للفاتورة | number_to_words | ألف ومئتان وخمسون ريال وخمسون هللة |
+| 2 | اكتب 1250.50 ريال بالحروف للفاتورة | number_to_words | ألف ومئتان وخمسون ريالًا وخمسون هللةً |
 | 3 | متى يبدأ رمضان 1447؟ | hijri_to_gregorian | 2026-02-18، الأربعاء |
 | 4 | ابحث في demo-contracts عن الفسخ | search_folder | contract.md first: the query has no diacritics and an ال prefix; the file has both differences |
 
