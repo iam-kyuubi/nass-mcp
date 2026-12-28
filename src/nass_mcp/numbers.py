@@ -29,19 +29,19 @@ SCALES = [
     (10**6, ("مليون", "مليونان", "ملايين", "مليونًا")),
     (10**3, ("ألف", "ألفان", "آلاف", "ألفًا")),
 ]
-CURRENCIES = {  # code: (unit, subunit, subunits per unit)
-    "SAR": ("ريال", "هللة", 100),
-    "EGP": ("جنيه", "قرش", 100),
-    "AED": ("درهم", "فلس", 100),
-    "KWD": ("دينار", "فلس", 1000),
-    "BHD": ("دينار", "فلس", 1000),
-    "OMR": ("ريال", "بيسة", 1000),
-    "USD": ("دولار", "سنت", 100),
-    "QAR": ("ريال", "درهم", 100),
-    "JOD": ("دينار", "فلس", 1000),
-    "SDG": ("جنيه", "قرش", 100),
-    "MAD": ("درهم", "سنتيم", 100),
-    "IQD": ("دينار", "فلس", 1000),
+CURRENCIES = {  # code: ((unit, plural), (subunit, plural), subunits per unit)
+    "SAR": (("ريال", "ريالات"), ("هللة", "هللات"), 100),
+    "EGP": (("جنيه", "جنيهات"), ("قرش", "قروش"), 100),
+    "AED": (("درهم", "دراهم"), ("فلس", "فلوس"), 100),
+    "KWD": (("دينار", "دنانير"), ("فلس", "فلوس"), 1000),
+    "BHD": (("دينار", "دنانير"), ("فلس", "فلوس"), 1000),
+    "OMR": (("ريال", "ريالات"), ("بيسة", "بيسات"), 1000),
+    "USD": (("دولار", "دولارات"), ("سنت", "سنتات"), 100),
+    "QAR": (("ريال", "ريالات"), ("درهم", "دراهم"), 100),
+    "JOD": (("دينار", "دنانير"), ("فلس", "فلوس"), 1000),
+    "SDG": (("جنيه", "جنيهات"), ("قرش", "قروش"), 100),
+    "MAD": (("درهم", "دراهم"), ("سنتيم", "سنتيمات"), 100),
+    "IQD": (("دينار", "دنانير"), ("فلس", "فلوس"), 1000),
 }
 MAX = 10**12 - 1
 
@@ -93,8 +93,18 @@ def integer_to_words(n: int) -> str:
     return " و".join(parts)
 
 
+def _currency_noun(n: int, forms: tuple[str, str]) -> str:
+    singular, plural = forms
+    last_two = n % 100
+    if 3 <= last_two <= 10:
+        return plural
+    if 11 <= last_two <= 99:
+        return singular + ("ً" if singular.endswith("ة") else "ًا")
+    return singular
+
+
 def number_to_words(number: float | str, currency: str | None = None) -> str:
-    """1250 -> 'ألف ومائتان وخمسون'; 99.5 with SAR -> '... ريال وخمسون هللة'."""
+    """1250 -> 'ألف ومائتان وخمسون'; 99.5 with SAR -> '... ريالًا وخمسون هللةً'."""
     try:
         d = Decimal(str(number))
     except InvalidOperation as e:
@@ -111,9 +121,9 @@ def number_to_words(number: float | str, currency: str | None = None) -> str:
         subs = int((frac * per).quantize(Decimal(1)))
         if subs == per:
             whole, subs = whole + 1, 0
-        text = f"{integer_to_words(whole)} {unit}"
+        text = f"{integer_to_words(whole)} {_currency_noun(whole, unit)}"
         if subs:
-            text += f" و{integer_to_words(subs)} {sub}"
+            text += f" و{integer_to_words(subs)} {_currency_noun(subs, sub)}"
         return sign + text
     text = integer_to_words(whole)
     if frac:

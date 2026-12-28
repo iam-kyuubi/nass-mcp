@@ -119,8 +119,8 @@ def test_number_to_words(n, words):
 
 
 def test_number_to_words_currency():
-    assert numbers.number_to_words(99.5, "SAR") == "تسعة وتسعون ريال وخمسون هللة"
-    assert numbers.number_to_words(10.999, "sar") == "أحد عشر ريال"
+    assert numbers.number_to_words(99.5, "SAR") == "تسعة وتسعون ريالًا وخمسون هللةً"
+    assert numbers.number_to_words(10.999, "sar") == "أحد عشر ريالًا"
     with pytest.raises(ValueError):
         numbers.number_to_words(1, "XYZ")
     with pytest.raises(ValueError):
@@ -128,7 +128,7 @@ def test_number_to_words_currency():
 
 
 def test_number_to_words_qar():
-    assert numbers.number_to_words(1.5, "QAR") == "واحد ريال وخمسون درهم"
+    assert numbers.number_to_words(1.5, "QAR") == "واحد ريال وخمسون درهمًا"
 
 
 def test_number_to_words_jod():
@@ -136,11 +136,11 @@ def test_number_to_words_jod():
 
 
 def test_number_to_words_sdg():
-    assert numbers.number_to_words(1.5, "SDG") == "واحد جنيه وخمسون قرش"
+    assert numbers.number_to_words(1.5, "SDG") == "واحد جنيه وخمسون قرشًا"
 
 
 def test_number_to_words_mad():
-    assert numbers.number_to_words(1.5, "MAD") == "واحد درهم وخمسون سنتيم"
+    assert numbers.number_to_words(1.5, "MAD") == "واحد درهم وخمسون سنتيمًا"
 
 
 def test_number_to_words_iqd():
@@ -150,16 +150,59 @@ def test_number_to_words_iqd():
 @pytest.mark.parametrize(
     "amount,currency,expected",
     [
-        (3.250, "KWD", "ثلاثة دينار ومئتان وخمسون فلس"),
-        ("3.005", "kwd", "ثلاثة دينار وخمسة فلس"),
-        (10.999, "KWD", "عشرة دينار وتسعمائة وتسعة وتسعون فلس"),
-        (10.9999, "KWD", "أحد عشر دينار"),
+        (3.250, "KWD", "ثلاثة دنانير ومئتان وخمسون فلسًا"),
+        ("3.005", "kwd", "ثلاثة دنانير وخمسة فلوس"),
+        (10.999, "KWD", "عشرة دنانير وتسعمائة وتسعة وتسعون فلسًا"),
+        (10.9999, "KWD", "أحد عشر دينارًا"),
         (2.500, "BHD", "اثنان دينار وخمسمائة فلس"),
-        (1.050, "BHD", "واحد دينار وخمسون فلس"),
-        (5.750, "OMR", "خمسة ريال وسبعمائة وخمسون بيسة"),
-        (10.9999, "omr", "أحد عشر ريال"),
-        (4, "OMR", "أربعة ريال"),
+        (1.050, "BHD", "واحد دينار وخمسون فلسًا"),
+        (5.750, "OMR", "خمسة ريالات وسبعمائة وخمسون بيسةً"),
+        (10.9999, "omr", "أحد عشر ريالًا"),
+        (4, "OMR", "أربعة ريالات"),
     ],
 )
 def test_number_to_words_1000_based_currencies(amount, currency, expected):
     assert numbers.number_to_words(amount, currency) == expected
+
+
+@pytest.mark.parametrize(
+    "amount,expected",
+    [
+        (3, "ثلاثة ريالات"),
+        (10, "عشرة ريالات"),
+        (11, "أحد عشر ريالًا"),
+        (99, "تسعة وتسعون ريالًا"),
+        (100, "مائة ريال"),
+        (103, "مائة وثلاثة ريالات"),
+        (1000, "ألف ريال"),
+        (-15, "سالب خمسة عشر ريالًا"),
+        ("10.999", "أحد عشر ريالًا"),
+    ],
+)
+def test_currency_counted_noun_agreement(amount, expected):
+    assert numbers.number_to_words(amount, "SAR") == expected
+
+
+@pytest.mark.parametrize(
+    "code,plural,sub_plural,sub_accusative",
+    [
+        ("SAR", "ريالات", "هللات", "هللةً"),
+        ("EGP", "جنيهات", "قروش", "قرشًا"),
+        ("AED", "دراهم", "فلوس", "فلسًا"),
+        ("KWD", "دنانير", "فلوس", "فلسًا"),
+        ("BHD", "دنانير", "فلوس", "فلسًا"),
+        ("OMR", "ريالات", "بيسات", "بيسةً"),
+        ("USD", "دولارات", "سنتات", "سنتًا"),
+        ("QAR", "ريالات", "دراهم", "درهمًا"),
+        ("JOD", "دنانير", "فلوس", "فلسًا"),
+        ("SDG", "جنيهات", "قروش", "قرشًا"),
+        ("MAD", "دراهم", "سنتيمات", "سنتيمًا"),
+        ("IQD", "دنانير", "فلوس", "فلسًا"),
+    ],
+)
+def test_currency_and_subunit_inflection(code, plural, sub_plural, sub_accusative):
+    assert numbers.number_to_words(3, code).endswith(" " + plural)
+    # Use the currency's own precision to represent three and fifteen subunits.
+    per = 1000 if code in {"KWD", "BHD", "OMR", "JOD", "IQD"} else 100
+    assert numbers.number_to_words(str(3 / per), code).endswith(" " + sub_plural)
+    assert numbers.number_to_words(str(15 / per), code).endswith(" " + sub_accusative)
