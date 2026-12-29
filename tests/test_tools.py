@@ -98,6 +98,19 @@ def test_hijri_to_gregorian(h, g):
     assert dates.hijri_to_gregorian(*h)["gregorian"] == g
 
 
+def test_dates_formatted_in_words():
+    # 15 Ramadan 1447 is 4 March 2026; each direction formats its result date.
+    assert dates.hijri_to_gregorian(1447, 9, 15)["formatted"] == "4 مارس 2026 م"
+    assert dates.gregorian_to_hijri(2026, 3, 4)["formatted"] == "15 رمضان 1447 هـ"
+
+
+def test_dates_formatted_first_and_last_hijri_months():
+    assert dates.gregorian_to_hijri(2024, 7, 7)["formatted"] == "1 محرم 1446 هـ"
+    assert dates.gregorian_to_hijri(2024, 6, 7)["formatted"] == "1 ذو الحجة 1445 هـ"
+    assert dates.hijri_to_gregorian(1446, 1, 1)["formatted"] == "7 يوليو 2024 م"
+    assert dates.hijri_to_gregorian(1445, 12, 1)["formatted"] == "7 يونيو 2024 م"
+
+
 def test_gregorian_to_hijri_round_trip():
     r = dates.gregorian_to_hijri(2026, 2, 18)
     assert r["hijri"] == "1447-09-01"
