@@ -193,23 +193,23 @@ def test_number_to_words_currency():
 
 
 def test_number_to_words_qar():
-    assert numbers.number_to_words(1.5, "QAR") == "واحد ريال وخمسون درهمًا"
+    assert numbers.number_to_words(1.5, "QAR") == "ريال واحد وخمسون درهمًا"
 
 
 def test_number_to_words_jod():
-    assert numbers.number_to_words(1.5, "JOD") == "واحد دينار وخمسمائة فلس"
+    assert numbers.number_to_words(1.5, "JOD") == "دينار واحد وخمسمائة فلس"
 
 
 def test_number_to_words_sdg():
-    assert numbers.number_to_words(1.5, "SDG") == "واحد جنيه وخمسون قرشًا"
+    assert numbers.number_to_words(1.5, "SDG") == "جنيه واحد وخمسون قرشًا"
 
 
 def test_number_to_words_mad():
-    assert numbers.number_to_words(1.5, "MAD") == "واحد درهم وخمسون سنتيمًا"
+    assert numbers.number_to_words(1.5, "MAD") == "درهم واحد وخمسون سنتيمًا"
 
 
 def test_number_to_words_iqd():
-    assert numbers.number_to_words(1.5, "IQD") == "واحد دينار وخمسمائة فلس"
+    assert numbers.number_to_words(1.5, "IQD") == "دينار واحد وخمسمائة فلس"
 
 
 @pytest.mark.parametrize(
@@ -219,8 +219,8 @@ def test_number_to_words_iqd():
         ("3.005", "kwd", "ثلاثة دنانير وخمسة فلوس"),
         (10.999, "KWD", "عشرة دنانير وتسعمائة وتسعة وتسعون فلسًا"),
         (10.9999, "KWD", "أحد عشر دينارًا"),
-        (2.500, "BHD", "اثنان دينار وخمسمائة فلس"),
-        (1.050, "BHD", "واحد دينار وخمسون فلسًا"),
+        (2.500, "BHD", "ديناران وخمسمائة فلس"),
+        (1.050, "BHD", "دينار واحد وخمسون فلسًا"),
         (5.750, "OMR", "خمسة ريالات وسبعمائة وخمسون بيسةً"),
         (10.9999, "omr", "أحد عشر ريالًا"),
         (4, "OMR", "أربعة ريالات"),
@@ -233,6 +233,8 @@ def test_number_to_words_1000_based_currencies(amount, currency, expected):
 @pytest.mark.parametrize(
     "amount,expected",
     [
+        (1, "ريال واحد"),
+        (2, "ريالان"),
         (3, "ثلاثة ريالات"),
         (10, "عشرة ريالات"),
         (11, "أحد عشر ريالًا"),
@@ -242,6 +244,8 @@ def test_number_to_words_1000_based_currencies(amount, currency, expected):
         (1000, "ألف ريال"),
         (-15, "سالب خمسة عشر ريالًا"),
         ("10.999", "أحد عشر ريالًا"),
+        ("0.01", "صفر ريال وهللة واحدة"),
+        ("0.02", "صفر ريال وهللتان"),
     ],
 )
 def test_currency_counted_noun_agreement(amount, expected):
