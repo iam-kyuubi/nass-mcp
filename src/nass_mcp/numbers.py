@@ -103,6 +103,19 @@ def _currency_noun(n: int, forms: tuple[str, str]) -> str:
     return singular
 
 
+def _dual(singular: str) -> str:
+    return f"{singular[:-1]}تان" if singular.endswith("ة") else f"{singular}ان"
+
+
+def _format_counted(n: int, forms: tuple[str, str]) -> str:
+    singular, plural = forms
+    if n == 1:
+        return f"{singular} واحدة" if singular.endswith("ة") else f"{singular} واحد"
+    if n == 2:
+        return _dual(singular)
+    return f"{integer_to_words(n)} {_currency_noun(n, forms)}"
+
+
 def number_to_words(number: float | str, currency: str | None = None) -> str:
     """1250 -> 'ألف ومائتان وخمسون'; 99.5 with SAR -> '... ريالًا وخمسون هللةً'."""
     try:
@@ -121,9 +134,9 @@ def number_to_words(number: float | str, currency: str | None = None) -> str:
         subs = int((frac * per).quantize(Decimal(1)))
         if subs == per:
             whole, subs = whole + 1, 0
-        text = f"{integer_to_words(whole)} {_currency_noun(whole, unit)}"
+        text = _format_counted(whole, unit)
         if subs:
-            text += f" و{integer_to_words(subs)} {_currency_noun(subs, sub)}"
+            text += f" و{_format_counted(subs, sub)}"
         return sign + text
     text = integer_to_words(whole)
     if frac:
