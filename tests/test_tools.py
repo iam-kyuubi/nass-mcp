@@ -63,6 +63,42 @@ def test_detect_dialect_returns_markers():
     assert "الحين" in r["markers"]["gulf"]
 
 
+def test_detect_dialect_confidence_with_no_markers_is_full_msa():
+    r = dialect.detect_dialect("ذهب الطالب إلى المدرسة صباحا")
+    assert r["dialect"] == "msa"
+    assert r["confidence"] == 1.0
+
+
+def test_detect_dialect_confidence_grows_with_markers():
+    one = dialect.detect_dialect("الحين")
+    many = dialect.detect_dialect("وش تبي الحين واجد زين")
+    assert one["dialect"] == many["dialect"] == "gulf"
+    assert one["scores"]["gulf"] == 1.0
+    assert one["confidence"] == 0.5
+    assert many["confidence"] == round(5 / 6, 2)
+    assert many["confidence"] > one["confidence"]
+
+
+def test_detect_dialect_confidence_drops_when_the_other_dialect_has_markers():
+    r = dialect.detect_dialect("وش تبي الحين دلوقتي")
+    assert r["dialect"] == "gulf"
+    assert r["scores"] == {"egyptian": 1.0, "gulf": 3.0}
+    assert r["confidence"] == round(3 / 4 * 2 / 3, 2)
+
+
+def test_detect_dialect_tie_is_msa_with_low_confidence():
+    r = dialect.detect_dialect("الحين دلوقتي")
+    assert r["dialect"] == "msa"
+    assert r["scores"] == {"egyptian": 1.0, "gulf": 1.0}
+    assert r["confidence"] == round(1 / 3, 2)
+
+
+def test_detect_dialect_keeps_its_existing_keys():
+    r = dialect.detect_dialect("وش تبي الحين")
+    assert set(r) == {"dialect", "confidence", "scores", "markers"}
+    assert 0 <= r["confidence"] <= 1
+
+
 def test_buckwalter_round_trip():
     s = "مُحَمَّدٌ قرأ الكِتابَ في المسجدِ"
     assert translit.from_buckwalter(translit.to_buckwalter(s)) == s

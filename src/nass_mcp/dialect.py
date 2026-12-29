@@ -69,8 +69,27 @@ def _score(tokens: list[str], markers: set[str]) -> tuple[float, list[str]]:
     return s, hits
 
 
+def _confidence(label: str, egy: float, glf: float) -> float:
+    """How sure the label is, from 0 to 1, rounded to 2 decimals.
+
+    For egyptian or gulf, with w the winning score and l the other one:
+    ``w / (w + 1) * (w - l) / w``. The first factor grows with the number of
+    markers (one marker gives 0.5, five give 0.83); the second is the share of
+    the winning score that the other dialect does not match.
+
+    For msa: ``1 / (1 + egy + glf)``. No markers at all gives 1.0; every marker
+    that was found but not enough to pick a dialect (a weak marker, or a tie)
+    lowers it.
+    """
+    if label == "msa":
+        return round(1 / (1 + egy + glf), 2)
+    win, lose = max(egy, glf), min(egy, glf)
+    return round(win / (win + 1) * (win - lose) / win, 2)
+
+
 def detect_dialect(text: str) -> dict:
-    """Return {'dialect': 'msa'|'egyptian'|'gulf', 'scores': ..., 'markers': ...}."""
+    """Return {'dialect': 'msa'|'egyptian'|'gulf', 'confidence': 0..1, 'scores': ...,
+    'markers': ...}. See _confidence for how the confidence is computed."""
     tokens = normalize(strip_diacritics(text)).replace("?", " ").replace(",", " ").split()
     egy, egy_hits = _score(tokens, EGYPTIAN)
     # Egyptian verb negation like "مبيعرفش", "ماتقولش": m...sh on a longer word.
@@ -90,6 +109,7 @@ def detect_dialect(text: str) -> dict:
         label = "egyptian" if egy > glf else "gulf"
     return {
         "dialect": label,
+        "confidence": _confidence(label, egy, glf),
         "scores": {"egyptian": egy, "gulf": glf},
         "markers": {"egyptian": egy_hits, "gulf": glf_hits},
     }
