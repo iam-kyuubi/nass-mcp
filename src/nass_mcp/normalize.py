@@ -4,6 +4,7 @@ off, tested and measured on its own (see bench/retrieval.py for the ablation).""
 from __future__ import annotations
 
 import re
+from collections.abc import Iterator
 
 # Harakat U+064B..U+0652, Quranic small marks U+0610..U+061A, dagger alef U+0670,
 # Quranic annotation marks U+06D6..U+06ED.
@@ -16,7 +17,9 @@ _PERSIAN_DIGITS = str.maketrans("0123456789", "۰۱۲۳۴۵۶۷۸۹")
 _PUNCT = str.maketrans({"،": ",", "؛": ";", "؟": "?"})
 _REPEAT = re.compile(r"([^\d\s])\1{2,}")  # "هلااااا" -> "هلا", digits untouched
 _WS = re.compile(r"\s+")
-_TOKEN = re.compile(r"[^\W_]+", re.UNICODE)
+_TOKEN_CHAR = r"[^\W_]"
+_TOKEN = re.compile(rf"{_TOKEN_CHAR}+", re.UNICODE)
+_SOURCE_TOKEN = re.compile(rf"(?:{_TOKEN_CHAR}|{_DIACRITICS.pattern})+")
 
 _PREFIXES = ("وبال", "وال", "بال", "كال", "فال", "لل", "ال")
 _MIN_STEM = 2
@@ -102,6 +105,11 @@ def strip_prefix(token: str) -> str:
         if token.startswith(p) and len(token) - len(p) >= _MIN_STEM + 1:
             return token[len(p) :]
     return token
+
+
+def iter_token_spans(text: str, *, norm: bool = True) -> Iterator[re.Match[str]]:
+    """Find raw token spans, keeping removable marks for normalized tokenization."""
+    return (_SOURCE_TOKEN if norm else _TOKEN).finditer(text)
 
 
 def tokenize(text: str, *, norm: bool = True, stem: bool = True, stopwords: bool = True) -> list[str]:

@@ -85,6 +85,61 @@ def test_search_folder(tmp_path):
     assert all(h["file"] != "menu.txt" for h in hits)
 
 
+@pytest.mark.parametrize(
+    "before,after,left_cut,right_cut",
+    [(0, 16, False, True), (8, 8, True, True), (16, 0, True, False)],
+)
+def test_search_folder_snippet_centers_match(tmp_path, before, after, left_cut, right_cut):
+    filler = "هذا وصف طويل لموضوع مختلف. "
+    match = "وَبِالْمَكْتَبَةِ"
+    text = (filler * before + f"وجدت الكتاب {match}. " + filler * after).strip()
+    (tmp_path / "article.txt").write_text(text, encoding="utf-8")
+
+    hits = search.search_folder(str(tmp_path), "مكتبة")
+    assert len(hits) == 1
+    snippet = hits[0]["snippet"]
+    assert match in snippet
+    assert len(snippet) == 300
+    assert snippet.startswith("…") == left_cut
+    assert snippet.endswith("…") == right_cut
+
+
+def test_search_snippet_uses_index_tokenization():
+    # With normalization disabled, the diacritized word is not the query token.
+    text = "كِتاب طويل عن موضوع مختلف. " * 16 + "كتاب"
+    hits = search.search_texts([("article", text)], "كتاب", norm=False, stem=False, stopwords=False)
+    snippet = hits[0]["snippet"]
+    assert snippet.startswith("…")
+    assert snippet.endswith("كتاب")
+
+
+def test_search_snippet_short_text_unchanged(tmp_path):
+    text = "وجدت الكتاب في المكتبة."
+    (tmp_path / "article.txt").write_text(text, encoding="utf-8")
+    assert search.search_folder(str(tmp_path), "مكتبة")[0]["snippet"] == text
+
+
+def test_search_snippet_uses_first_match():
+    text = "مكتبة " + "هذا وصف طويل لموضوع مختلف. " * 16 + "المكتبة"
+    snippet = search.search_texts([("article", text)], "مكتبة")[0]["snippet"]
+    assert snippet.startswith("مكتبة ")
+    assert snippet.endswith("…")
+
+
+def test_search_snippet_no_token_match_fallback():
+    text = "كتابات عن موضوع مختلف. " * 20
+    query_tokens = set(normalize.tokenize("كتاب"))
+    assert search._snippet(text, query_tokens) == text[:300]
+
+
+def test_search_snippet_match_in_punctuation_separated_text():
+    # Arabic punctuation can separate tokens even when there are no spaces.
+    text = "مختلف،" * 120 + "وَبِالْمَكْتَبَةِ."
+    snippet = search.search_texts([("article", text)], "مكتبة")[0]["snippet"]
+    assert snippet.startswith("…")
+    assert snippet.endswith("وَبِالْمَكْتَبَةِ.")
+
+
 def test_search_folder_rejects_missing(tmp_path):
     with pytest.raises(ValueError):
         search.search_folder(str(tmp_path / "nope"), "x")
