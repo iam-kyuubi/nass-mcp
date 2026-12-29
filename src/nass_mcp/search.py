@@ -5,12 +5,13 @@ from __future__ import annotations
 from pathlib import Path
 
 from .bm25 import BM25
-from .normalize import tokenize
+from .normalize import iter_token_spans, tokenize
 
 EXTS = {".txt", ".md"}
 MAX_FILES = 5000
 MAX_BYTES = 2_000_000
 CHUNK_WORDS = 120
+SNIPPET_CHARS = 300
 
 
 def _chunks(text: str, size: int = CHUNK_WORDS) -> list[str]:
@@ -31,6 +32,27 @@ def load_folder(folder: str | Path) -> list[tuple[str, str]]:
     return docs
 
 
+def _snippet(text: str, query_tokens: set[str], **tok) -> str:
+    """Center a bounded excerpt on the first matching word in the original text."""
+    if len(text) <= SNIPPET_CHARS:
+        return text
+    # Tokenize original word spans with the index's settings so normalization
+    # does not shift the character offsets used to slice the source.
+    for word in iter_token_spans(text, norm=tok.get("norm", True)):
+        if query_tokens.isdisjoint(tokenize(word.group(), **tok)):
+            continue
+        center = (word.start() + word.end()) // 2
+        start = max(0, min(center - SNIPPET_CHARS // 2, len(text) - SNIPPET_CHARS))
+        end = start + SNIPPET_CHARS
+        excerpt = text[start:end]
+        if start:
+            excerpt = "…" + excerpt[1:]
+        if end < len(text):
+            excerpt = excerpt[:-1] + "…"
+        return excerpt
+    return text[:SNIPPET_CHARS]
+
+
 class Index:
     """BM25 over (name, text) chunks; build once, query many times."""
 
@@ -41,9 +63,15 @@ class Index:
     def search(self, query: str, k: int = 5) -> list[dict]:
         if self.bm25 is None:
             return []
+        query_tokens = tokenize(query, **self.tok)
+        query_set = set(query_tokens)
         return [
-            {"file": self.docs[i][0], "score": round(s, 3), "snippet": self.docs[i][1][:300]}
-            for i, s in self.bm25.top_k(tokenize(query, **self.tok), k)
+            {
+                "file": self.docs[i][0],
+                "score": round(s, 3),
+                "snippet": _snippet(self.docs[i][1], query_set, **self.tok),
+            }
+            for i, s in self.bm25.top_k(query_tokens, k)
         ]
 
 
