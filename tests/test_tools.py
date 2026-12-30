@@ -1,3 +1,5 @@
+from concurrent.futures import ThreadPoolExecutor
+
 import pytest
 
 from nass_mcp import dates, dialect, normalize, numbers, search, translit
@@ -138,6 +140,74 @@ def test_search_folder_snippet_centers_match(tmp_path, before, after, left_cut, 
     assert len(snippet) == 300
     assert snippet.startswith("…") == left_cut
     assert snippet.endswith("…") == right_cut
+
+
+def test_search_folder_caches_index_and_invalidates_on_change(tmp_path, monkeypatch):
+    search._FOLDER_CACHE.clear()
+    built = 0
+    real_index = search.Index
+
+    def counting_index(docs, **tok):
+        nonlocal built
+        built += 1
+        return real_index(docs, **tok)
+
+    monkeypatch.setattr(search, "Index", counting_index)
+
+    doc = tmp_path / "notes.md"
+    doc.write_text("يحق للطرف الأول فسخ العقد", encoding="utf-8")
+
+    assert search.search_folder(str(tmp_path), "العقد")[0]["file"] == "notes.md"
+    assert search.search_folder(str(tmp_path), "الفسخ")[0]["file"] == "notes.md"
+    assert built == 1
+
+    # Editing a file invalidates the cached index.
+    doc.write_text("قائمة الطعام والمشروبات اليومية", encoding="utf-8")
+    hits = search.search_folder(str(tmp_path), "الطعام")
+    assert hits and hits[0]["file"] == "notes.md"
+    assert built == 2
+
+    # Adding and removing files also invalidate the cache.
+    extra = tmp_path / "extra.txt"
+    extra.write_text("وثيقة إضافية عن التأمين", encoding="utf-8")
+    assert search.search_folder(str(tmp_path), "التأمين")[0]["file"] == "extra.txt"
+    assert built == 3
+
+    extra.unlink()
+    assert search.search_folder(str(tmp_path), "التأمين") == []
+    assert built == 4
+
+
+def test_search_folder_cache_is_bounded(tmp_path):
+    search._FOLDER_CACHE.clear()
+    for i in range(search.CACHE_MAX_FOLDERS + 2):
+        folder = tmp_path / f"f{i}"
+        folder.mkdir()
+        (folder / "a.txt").write_text(f"كتاب رقم {i}", encoding="utf-8")
+        search.search_folder(str(folder), "كتاب")
+    assert len(search._FOLDER_CACHE) == search.CACHE_MAX_FOLDERS
+    assert (tmp_path / "f0").resolve() not in search._FOLDER_CACHE
+    assert (tmp_path / f"f{search.CACHE_MAX_FOLDERS + 1}").resolve() in search._FOLDER_CACHE
+
+
+def test_search_folder_concurrent_eviction_is_thread_safe(tmp_path):
+    search._FOLDER_CACHE.clear()
+    folders = []
+    for i in range(search.CACHE_MAX_FOLDERS + 2):
+        folder = tmp_path / f"c{i}"
+        folder.mkdir()
+        (folder / "a.txt").write_text(f"كتاب رقم {i}", encoding="utf-8")
+        folders.append(str(folder))
+
+    def run(idx):
+        folder = folders[idx % len(folders)]
+        hits = search.search_folder(folder, "كتاب")
+        assert hits and hits[0]["file"] == "a.txt"
+
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        list(pool.map(run, range(80)))
+
+    assert len(search._FOLDER_CACHE) <= search.CACHE_MAX_FOLDERS
 
 
 def test_search_snippet_uses_index_tokenization():
