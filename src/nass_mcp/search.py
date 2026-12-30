@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections import OrderedDict
 from pathlib import Path
 
 from .bm25 import BM25
@@ -12,6 +13,9 @@ MAX_FILES = 5000
 MAX_BYTES = 2_000_000
 CHUNK_WORDS = 120
 SNIPPET_CHARS = 300
+CACHE_MAX_FOLDERS = 4
+
+_FOLDER_CACHE: OrderedDict[Path, tuple[tuple[tuple[str, int, int], ...], Index]] = OrderedDict()
 
 
 def _chunks(text: str, size: int = CHUNK_WORDS) -> list[str]:
@@ -19,17 +23,27 @@ def _chunks(text: str, size: int = CHUNK_WORDS) -> list[str]:
     return [" ".join(words[i : i + size]) for i in range(0, len(words), size)] or [""]
 
 
-def load_folder(folder: str | Path) -> list[tuple[str, str]]:
-    root = Path(folder).expanduser().resolve()
+def _scan_folder(root: Path) -> tuple[list[Path], tuple[tuple[str, int, int], ...]]:
     if not root.is_dir():
         raise ValueError(f"not a folder: {root}")
+    files = [p for p in sorted(root.rglob("*")) if p.suffix.lower() in EXTS and p.is_file()][:MAX_FILES]
+    sig = tuple((str(p.relative_to(root)), st.st_mtime_ns, st.st_size) for p in files for st in (p.stat(),))
+    return files, sig
+
+
+def _load_files(files: list[Path], sig: tuple[tuple[str, int, int], ...]) -> list[tuple[str, str]]:
     docs: list[tuple[str, str]] = []
-    files = [p for p in sorted(root.rglob("*")) if p.suffix.lower() in EXTS and p.is_file()]
-    for p in files[:MAX_FILES]:
-        if p.stat().st_size <= MAX_BYTES:
+    for p, (rel, _, size) in zip(files, sig, strict=True):
+        if size <= MAX_BYTES:
             text = p.read_text(encoding="utf-8", errors="replace")
-            docs += [(str(p.relative_to(root)), c) for c in _chunks(text)]
+            docs += [(rel, c) for c in _chunks(text)]
     return docs
+
+
+def load_folder(folder: str | Path) -> list[tuple[str, str]]:
+    root = Path(folder).expanduser().resolve()
+    files, sig = _scan_folder(root)
+    return _load_files(files, sig)
 
 
 def _snippet(text: str, query_tokens: set[str], **tok) -> str:
@@ -80,4 +94,15 @@ def search_texts(docs: list[tuple[str, str]], query: str, k: int = 5, **tok) -> 
 
 
 def search_folder(folder: str, query: str, k: int = 5) -> list[dict]:
-    return search_texts(load_folder(folder), query, k)
+    root = Path(folder).expanduser().resolve()
+    files, sig = _scan_folder(root)
+    cached = _FOLDER_CACHE.get(root)
+    if cached is not None and cached[0] == sig:
+        _FOLDER_CACHE.move_to_end(root)
+        return cached[1].search(query, k)
+    index = Index(_load_files(files, sig))
+    _FOLDER_CACHE[root] = (sig, index)
+    _FOLDER_CACHE.move_to_end(root)
+    while len(_FOLDER_CACHE) > CACHE_MAX_FOLDERS:
+        _FOLDER_CACHE.popitem(last=False)
+    return index.search(query, k)
