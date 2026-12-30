@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import threading
 from collections import OrderedDict
 from pathlib import Path
 
@@ -16,6 +17,7 @@ SNIPPET_CHARS = 300
 CACHE_MAX_FOLDERS = 4
 
 _FOLDER_CACHE: OrderedDict[Path, tuple[tuple[tuple[str, int, int], ...], Index]] = OrderedDict()
+_FOLDER_CACHE_LOCK = threading.Lock()
 
 
 def _chunks(text: str, size: int = CHUNK_WORDS) -> list[str]:
@@ -96,13 +98,18 @@ def search_texts(docs: list[tuple[str, str]], query: str, k: int = 5, **tok) -> 
 def search_folder(folder: str, query: str, k: int = 5) -> list[dict]:
     root = Path(folder).expanduser().resolve()
     files, sig = _scan_folder(root)
-    cached = _FOLDER_CACHE.get(root)
-    if cached is not None and cached[0] == sig:
-        _FOLDER_CACHE.move_to_end(root)
-        return cached[1].search(query, k)
-    index = Index(_load_files(files, sig))
-    _FOLDER_CACHE[root] = (sig, index)
-    _FOLDER_CACHE.move_to_end(root)
-    while len(_FOLDER_CACHE) > CACHE_MAX_FOLDERS:
-        _FOLDER_CACHE.popitem(last=False)
+    with _FOLDER_CACHE_LOCK:
+        cached = _FOLDER_CACHE.get(root)
+        if cached is not None and cached[0] == sig:
+            _FOLDER_CACHE.move_to_end(root)
+            index = cached[1]
+        else:
+            index = None
+    if index is None:
+        index = Index(_load_files(files, sig))
+        with _FOLDER_CACHE_LOCK:
+            _FOLDER_CACHE[root] = (sig, index)
+            _FOLDER_CACHE.move_to_end(root)
+            while len(_FOLDER_CACHE) > CACHE_MAX_FOLDERS:
+                _FOLDER_CACHE.popitem(last=False)
     return index.search(query, k)

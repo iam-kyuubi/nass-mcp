@@ -1,3 +1,5 @@
+from concurrent.futures import ThreadPoolExecutor
+
 import pytest
 
 from nass_mcp import dates, dialect, normalize, numbers, search, translit
@@ -186,6 +188,26 @@ def test_search_folder_cache_is_bounded(tmp_path):
     assert len(search._FOLDER_CACHE) == search.CACHE_MAX_FOLDERS
     assert (tmp_path / "f0").resolve() not in search._FOLDER_CACHE
     assert (tmp_path / f"f{search.CACHE_MAX_FOLDERS + 1}").resolve() in search._FOLDER_CACHE
+
+
+def test_search_folder_concurrent_eviction_is_thread_safe(tmp_path):
+    search._FOLDER_CACHE.clear()
+    folders = []
+    for i in range(search.CACHE_MAX_FOLDERS + 2):
+        folder = tmp_path / f"c{i}"
+        folder.mkdir()
+        (folder / "a.txt").write_text(f"كتاب رقم {i}", encoding="utf-8")
+        folders.append(str(folder))
+
+    def run(idx):
+        folder = folders[idx % len(folders)]
+        hits = search.search_folder(folder, "كتاب")
+        assert hits and hits[0]["file"] == "a.txt"
+
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        list(pool.map(run, range(80)))
+
+    assert len(search._FOLDER_CACHE) <= search.CACHE_MAX_FOLDERS
 
 
 def test_search_snippet_uses_index_tokenization():
