@@ -82,7 +82,6 @@ bench/  downloads the public parquet files, writes eval/results.{md,json}
 - **Gulf F1 is 0.419 on hidden.** Many Gulf-labelled AOC comments contain no Gulf-specific word ("ماله خبره في المباريات الكبيره"), and some read as Egyptian or Levantine. A word list cannot see these. A trained classifier is the next step, measured on the same splits.
 - **Stopword removal cost 0.002 recall@5** on ARCD (0.899 → 0.897). It stays in the shipped pipeline only because prefix stripping on top of it scored best. The two were not tested in the other order.
 - **The first marker lists flagged MSA as dialect.** Words such as "لا", "هو", "يا", "نعم" and "اول" fired on MSA hundreds of times on dev. They were removed or down-weighted, and only on dev.
-- **Counted-noun agreement for currencies** is simplified: it still uses masculine number forms for feminine subunits (above 2).
 - **Levantine, Maghrebi and Iraqi are out of scope.** Such text is labelled MSA or the nearest of the three classes.
 
 ## Try it on Glama
