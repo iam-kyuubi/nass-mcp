@@ -9,7 +9,9 @@ from __future__ import annotations
 from decimal import Decimal, InvalidOperation
 
 ONES = ["", "واحد", "اثنان", "ثلاثة", "أربعة", "خمسة", "ستة", "سبعة", "ثمانية", "تسعة", "عشرة"]
+ONES_FEM_NOUN = ["", "إحدى", "اثنتان", "ثلاث", "أربع", "خمس", "ست", "سبع", "ثماني", "تسع", "عشر"]
 TEENS = {11: "أحد عشر", 12: "اثنا عشر"}
+TEENS_FEM_NOUN = {11: "إحدى عشرة", 12: "اثنتا عشرة"}
 TENS = ["", "", "عشرون", "ثلاثون", "أربعون", "خمسون", "ستون", "سبعون", "ثمانون", "تسعون"]
 HUNDREDS = [
     "",
@@ -29,45 +31,51 @@ SCALES = [
     (10**6, ("مليون", "مليونان", "ملايين", "مليونًا")),
     (10**3, ("ألف", "ألفان", "آلاف", "ألفًا")),
 ]
-CURRENCIES = {  # code: ((unit, plural), (subunit, plural), subunits per unit)
-    "SAR": (("ريال", "ريالات"), ("هللة", "هللات"), 100),
-    "EGP": (("جنيه", "جنيهات"), ("قرش", "قروش"), 100),
-    "AED": (("درهم", "دراهم"), ("فلس", "فلوس"), 100),
-    "KWD": (("دينار", "دنانير"), ("فلس", "فلوس"), 1000),
-    "BHD": (("دينار", "دنانير"), ("فلس", "فلوس"), 1000),
-    "OMR": (("ريال", "ريالات"), ("بيسة", "بيسات"), 1000),
-    "USD": (("دولار", "دولارات"), ("سنت", "سنتات"), 100),
-    "QAR": (("ريال", "ريالات"), ("درهم", "دراهم"), 100),
-    "JOD": (("دينار", "دنانير"), ("فلس", "فلوس"), 1000),
-    "SDG": (("جنيه", "جنيهات"), ("قرش", "قروش"), 100),
-    "MAD": (("درهم", "دراهم"), ("سنتيم", "سنتيمات"), 100),
-    "IQD": (("دينار", "دنانير"), ("فلس", "فلوس"), 1000),
+CURRENCIES = {  # code: ((unit, plural, feminine), (subunit, plural, feminine), subunits per unit)
+    "SAR": (("ريال", "ريالات", False), ("هللة", "هللات", True), 100),
+    "EGP": (("جنيه", "جنيهات", False), ("قرش", "قروش", False), 100),
+    "AED": (("درهم", "دراهم", False), ("فلس", "فلوس", False), 100),
+    "KWD": (("دينار", "دنانير", False), ("فلس", "فلوس", False), 1000),
+    "BHD": (("دينار", "دنانير", False), ("فلس", "فلوس", False), 1000),
+    "OMR": (("ريال", "ريالات", False), ("بيسة", "بيسات", True), 1000),
+    "USD": (("دولار", "دولارات", False), ("سنت", "سنتات", False), 100),
+    "QAR": (("ريال", "ريالات", False), ("درهم", "دراهم", False), 100),
+    "JOD": (("دينار", "دنانير", False), ("فلس", "فلوس", False), 1000),
+    "SDG": (("جنيه", "جنيهات", False), ("قرش", "قروش", False), 100),
+    "MAD": (("درهم", "دراهم", False), ("سنتيم", "سنتيمات", False), 100),
+    "IQD": (("دينار", "دنانير", False), ("فلس", "فلوس", False), 1000),
 }
 MAX = 10**12 - 1
 
 
-def _below_100(n: int) -> str:
+def _below_100(n: int, feminine: bool = False) -> str:
+    ones = ONES_FEM_NOUN if feminine else ONES
+    teens = TEENS_FEM_NOUN if feminine else TEENS
+    ten_word = "عشرة" if feminine else "عشر"
+    if n == 1 and feminine:
+        return "واحدة"
     if n <= 10:
-        return ONES[n]
-    if n in TEENS:
-        return TEENS[n]
+        return ones[n]
+    if n in teens:
+        return teens[n]
     if n < 20:
-        return f"{ONES[n - 10]} عشر"
+        return f"{ones[n - 10]} {ten_word}"
     t, u = divmod(n, 10)
-    return f"{ONES[u]} و{TENS[t]}" if u else TENS[t]
+    unit = "ثمانٍ" if feminine and u == 8 else ones[u]
+    return f"{unit} و{TENS[t]}" if u else TENS[t]
 
 
-def _below_1000(n: int) -> str:
+def _below_1000(n: int, feminine: bool = False) -> str:
     h, r = divmod(n, 100)
     parts = [HUNDREDS[h]] if h else []
     if r:
-        parts.append(_below_100(r))
+        parts.append(_below_100(r, feminine=feminine))
     return " و".join(parts)
 
 
-def integer_to_words(n: int) -> str:
+def integer_to_words(n: int, feminine: bool = False) -> str:
     if n < 0:
-        return f"سالب {integer_to_words(-n)}"
+        return f"سالب {integer_to_words(-n, feminine=feminine)}"
     if n == 0:
         return "صفر"
     if n > MAX:
@@ -89,31 +97,31 @@ def integer_to_words(n: int) -> str:
                 words = words[:-1]
             parts.append(f"{words} {acc if 11 <= count % 100 <= 99 else one}")
     if n:
-        parts.append(_below_1000(n))
+        parts.append(_below_1000(n, feminine=feminine))
     return " و".join(parts)
 
 
-def _currency_noun(n: int, forms: tuple[str, str]) -> str:
-    singular, plural = forms
+def _currency_noun(n: int, forms: tuple[str, str, bool]) -> str:
+    singular, plural, feminine = forms
     last_two = n % 100
     if 3 <= last_two <= 10:
         return plural
     if 11 <= last_two <= 99:
-        return singular + ("ً" if singular.endswith("ة") else "ًا")
+        return singular + ("ً" if feminine else "ًا")
     return singular
 
 
-def _dual(singular: str) -> str:
-    return f"{singular[:-1]}تان" if singular.endswith("ة") else f"{singular}ان"
+def _dual(singular: str, feminine: bool) -> str:
+    return f"{singular[:-1]}تان" if feminine and singular.endswith("ة") else f"{singular}ان"
 
 
-def _format_counted(n: int, forms: tuple[str, str]) -> str:
-    singular, plural = forms
+def _format_counted(n: int, forms: tuple[str, str, bool]) -> str:
+    singular, _plural, feminine = forms
     if n == 1:
-        return f"{singular} واحدة" if singular.endswith("ة") else f"{singular} واحد"
+        return f"{singular} واحدة" if feminine else f"{singular} واحد"
     if n == 2:
-        return _dual(singular)
-    return f"{integer_to_words(n)} {_currency_noun(n, forms)}"
+        return _dual(singular, feminine)
+    return f"{integer_to_words(n, feminine=feminine)} {_currency_noun(n, forms)}"
 
 
 def number_to_words(number: float | str, currency: str | None = None) -> str:
