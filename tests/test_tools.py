@@ -405,6 +405,10 @@ def test_currency_and_subunit_inflection(code, plural, sub_plural, sub_accusativ
         ("1.12", "SAR", "ريال واحد واثنتا عشرة هللةً"),
         ("1.15", "SAR", "ريال واحد وخمس عشرة هللةً"),
         ("1.23", "SAR", "ريال واحد وثلاث وعشرون هللةً"),
+        ("1.08", "SAR", "ريال واحد وثماني هللات"),
+        ("1.18", "SAR", "ريال واحد وثماني عشرة هللةً"),
+        ("1.21", "SAR", "ريال واحد وإحدى وعشرون هللةً"),
+        ("1.28", "SAR", "ريال واحد وثمانٍ وعشرون هللةً"),
         ("1.003", "OMR", "ريال واحد وثلاث بيسات"),
         ("1.010", "OMR", "ريال واحد وعشر بيسات"),
         ("1.011", "OMR", "ريال واحد وإحدى عشرة بيسةً"),
@@ -412,6 +416,7 @@ def test_currency_and_subunit_inflection(code, plural, sub_plural, sub_accusativ
         ("1.015", "OMR", "ريال واحد وخمس عشرة بيسةً"),
         ("1.023", "OMR", "ريال واحد وثلاث وعشرون بيسةً"),
         ("1.103", "OMR", "ريال واحد ومائة وثلاث بيسات"),
+        ("1.128", "OMR", "ريال واحد ومائة وثمانٍ وعشرون بيسةً"),
     ],
 )
 def test_feminine_subunit_number_agreement(amount, currency, expected):
@@ -419,12 +424,16 @@ def test_feminine_subunit_number_agreement(amount, currency, expected):
 
 
 def test_integer_to_words_feminine():
+    assert numbers.integer_to_words(1, feminine=True) == "واحدة"
     assert numbers.integer_to_words(3, feminine=True) == "ثلاث"
     assert numbers.integer_to_words(10, feminine=True) == "عشر"
     assert numbers.integer_to_words(11, feminine=True) == "إحدى عشرة"
     assert numbers.integer_to_words(12, feminine=True) == "اثنتا عشرة"
     assert numbers.integer_to_words(15, feminine=True) == "خمس عشرة"
+    assert numbers.integer_to_words(21, feminine=True) == "إحدى وعشرون"
     assert numbers.integer_to_words(23, feminine=True) == "ثلاث وعشرون"
+    assert numbers.integer_to_words(28, feminine=True) == "ثمانٍ وعشرون"
+    assert numbers.integer_to_words(101, feminine=True) == "مائة وواحدة"
     assert numbers.integer_to_words(103, feminine=True) == "مائة وثلاث"
     assert numbers.integer_to_words(3000, feminine=True) == "ثلاثة آلاف"
     assert numbers.integer_to_words(3) == "ثلاثة"

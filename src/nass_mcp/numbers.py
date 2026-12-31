@@ -52,6 +52,8 @@ def _below_100(n: int, feminine: bool = False) -> str:
     ones = ONES_FEM_NOUN if feminine else ONES
     teens = TEENS_FEM_NOUN if feminine else TEENS
     ten_word = "عشرة" if feminine else "عشر"
+    if n == 1 and feminine:
+        return "واحدة"
     if n <= 10:
         return ones[n]
     if n in teens:
@@ -59,7 +61,8 @@ def _below_100(n: int, feminine: bool = False) -> str:
     if n < 20:
         return f"{ones[n - 10]} {ten_word}"
     t, u = divmod(n, 10)
-    return f"{ones[u]} و{TENS[t]}" if u else TENS[t]
+    unit = "ثمانٍ" if feminine and u == 8 else ones[u]
+    return f"{unit} و{TENS[t]}" if u else TENS[t]
 
 
 def _below_1000(n: int, feminine: bool = False) -> str:
