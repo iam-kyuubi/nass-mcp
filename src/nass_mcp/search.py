@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import threading
+import zipfile
 from collections import OrderedDict
 from pathlib import Path
 
@@ -37,7 +38,13 @@ def _scan_folder(root: Path) -> tuple[list[Path], tuple[tuple[str, int, int], ..
     if not root.is_dir():
         raise ValueError(f"not a folder: {root}")
     exts = _active_exts()
-    files = [p for p in sorted(root.rglob("*")) if p.suffix.lower() in exts and p.is_file()][:MAX_FILES]
+    files = [
+        p
+        for p in sorted(root.rglob("*"))
+        if p.suffix.lower() in exts
+        and not (p.suffix.lower() == ".docx" and p.name.startswith("~$"))
+        and p.is_file()
+    ][:MAX_FILES]
     sig = tuple((str(p.relative_to(root)), st.st_mtime_ns, st.st_size) for p in files for st in (p.stat(),))
     return files, sig
 
@@ -50,6 +57,8 @@ def _read_docx(path: Path) -> tuple[str | None, bool]:
     try:
         doc = Document(path)
         return "\n".join(p.text for p in doc.paragraphs), False
+    except zipfile.BadZipFile:
+        return None, False
     except Exception:
         return None, True
 

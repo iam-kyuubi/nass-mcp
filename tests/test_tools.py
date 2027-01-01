@@ -154,11 +154,14 @@ def test_search_folder_skips_docx_without_extra(tmp_path, monkeypatch):
 
 def test_search_folder_skips_unreadable_docx(tmp_path):
     pytest.importorskip("docx")
+    search._FOLDER_CACHE.clear()
     (tmp_path / "broken.docx").write_bytes(b"not-a-docx")
+    (tmp_path / "~$open.docx").write_bytes(b"owner-lock")
     (tmp_path / "notes.txt").write_text("قائمة الطعام والمشروبات", encoding="utf-8")
     assert [name for name, _ in search.load_folder(tmp_path)] == ["notes.txt"]
     hits = search.search_folder(str(tmp_path), "الطعام")
     assert hits and hits[0]["file"] == "notes.txt"
+    assert tmp_path.resolve() in search._FOLDER_CACHE
 
 
 def test_search_folder_does_not_cache_docx_read_failure(tmp_path, monkeypatch):
