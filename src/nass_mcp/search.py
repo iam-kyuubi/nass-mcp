@@ -42,36 +42,41 @@ def _scan_folder(root: Path) -> tuple[list[Path], tuple[tuple[str, int, int], ..
     return files, sig
 
 
-def _read_docx(path: Path) -> str | None:
+def _read_docx(path: Path) -> tuple[str | None, bool]:
     try:
         from docx import Document
     except ImportError:
-        return None
+        return None, False
     try:
         doc = Document(path)
-        return "\n".join(p.text for p in doc.paragraphs)
+        return "\n".join(p.text for p in doc.paragraphs), False
     except Exception:
-        return None
+        return None, True
 
 
-def _load_files(files: list[Path], sig: tuple[tuple[str, int, int], ...]) -> list[tuple[str, str]]:
+def _load_files(
+    files: list[Path], sig: tuple[tuple[str, int, int], ...]
+) -> tuple[list[tuple[str, str]], bool]:
     docs: list[tuple[str, str]] = []
+    incomplete = False
     for p, (rel, _, size) in zip(files, sig, strict=True):
         if size <= MAX_BYTES:
             if p.suffix.lower() == ".docx":
-                text = _read_docx(p)
+                text, failed = _read_docx(p)
                 if text is None:
+                    incomplete = incomplete or failed
                     continue
             else:
                 text = p.read_text(encoding="utf-8", errors="replace")
             docs += [(rel, c) for c in _chunks(text)]
-    return docs
+    return docs, incomplete
 
 
 def load_folder(folder: str | Path) -> list[tuple[str, str]]:
     root = Path(folder).expanduser().resolve()
     files, sig = _scan_folder(root)
-    return _load_files(files, sig)
+    docs, _ = _load_files(files, sig)
+    return docs
 
 
 def _snippet(text: str, query_tokens: set[str], **tok) -> str:
@@ -132,10 +137,12 @@ def search_folder(folder: str, query: str, k: int = 5) -> list[dict]:
         else:
             index = None
     if index is None:
-        index = Index(_load_files(files, sig))
-        with _FOLDER_CACHE_LOCK:
-            _FOLDER_CACHE[root] = (sig, index)
-            _FOLDER_CACHE.move_to_end(root)
-            while len(_FOLDER_CACHE) > CACHE_MAX_FOLDERS:
-                _FOLDER_CACHE.popitem(last=False)
+        docs, incomplete = _load_files(files, sig)
+        index = Index(docs)
+        if not incomplete:
+            with _FOLDER_CACHE_LOCK:
+                _FOLDER_CACHE[root] = (sig, index)
+                _FOLDER_CACHE.move_to_end(root)
+                while len(_FOLDER_CACHE) > CACHE_MAX_FOLDERS:
+                    _FOLDER_CACHE.popitem(last=False)
     return index.search(query, k)

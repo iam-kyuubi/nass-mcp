@@ -161,6 +161,35 @@ def test_search_folder_skips_unreadable_docx(tmp_path):
     assert hits and hits[0]["file"] == "notes.txt"
 
 
+def test_search_folder_does_not_cache_docx_read_failure(tmp_path, monkeypatch):
+    docx = pytest.importorskip("docx")
+    search._FOLDER_CACHE.clear()
+    doc = docx.Document()
+    doc.add_paragraph("يحق للطرف الأول فَسْخُ العقدِ عند الإخلال")
+    doc.save(tmp_path / "contract.docx")
+    (tmp_path / "notes.txt").write_text("قائمة الطعام والمشروبات", encoding="utf-8")
+
+    real_document = docx.Document
+    calls = 0
+
+    def flaky_document(path):
+        nonlocal calls
+        calls += 1
+        if calls == 1:
+            raise PermissionError("temporary read failure")
+        return real_document(path)
+
+    monkeypatch.setattr(docx, "Document", flaky_document)
+
+    hits = search.search_folder(str(tmp_path), "الطعام")
+    assert hits and hits[0]["file"] == "notes.txt"
+    assert tmp_path.resolve() not in search._FOLDER_CACHE
+
+    hits = search.search_folder(str(tmp_path), "الفسخ والعقد")
+    assert hits and hits[0]["file"] == "contract.docx"
+    assert tmp_path.resolve() in search._FOLDER_CACHE
+
+
 @pytest.mark.parametrize(
     "before,after,left_cut,right_cut",
     [(0, 16, False, True), (8, 8, True, True), (16, 0, True, False)],
