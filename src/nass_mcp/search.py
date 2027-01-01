@@ -25,10 +25,19 @@ def _chunks(text: str, size: int = CHUNK_WORDS) -> list[str]:
     return [" ".join(words[i : i + size]) for i in range(0, len(words), size)] or [""]
 
 
+def _active_exts() -> set[str]:
+    try:
+        from docx import Document  # noqa: F401
+    except ImportError:
+        return EXTS - {".docx"}
+    return EXTS
+
+
 def _scan_folder(root: Path) -> tuple[list[Path], tuple[tuple[str, int, int], ...]]:
     if not root.is_dir():
         raise ValueError(f"not a folder: {root}")
-    files = [p for p in sorted(root.rglob("*")) if p.suffix.lower() in EXTS and p.is_file()][:MAX_FILES]
+    exts = _active_exts()
+    files = [p for p in sorted(root.rglob("*")) if p.suffix.lower() in exts and p.is_file()][:MAX_FILES]
     sig = tuple((str(p.relative_to(root)), st.st_mtime_ns, st.st_size) for p in files for st in (p.stat(),))
     return files, sig
 
@@ -38,8 +47,11 @@ def _read_docx(path: Path) -> str | None:
         from docx import Document
     except ImportError:
         return None
-    doc = Document(path)
-    return "\n".join(p.text for p in doc.paragraphs)
+    try:
+        doc = Document(path)
+        return "\n".join(p.text for p in doc.paragraphs)
+    except Exception:
+        return None
 
 
 def _load_files(files: list[Path], sig: tuple[tuple[str, int, int], ...]) -> list[tuple[str, str]]:

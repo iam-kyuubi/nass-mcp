@@ -142,11 +142,23 @@ def test_search_folder_skips_docx_without_extra(tmp_path, monkeypatch):
             raise ImportError("No module named 'docx'")
         return real_import(name, *args, **kwargs)
 
-    (tmp_path / "contract.docx").write_bytes(b"not-a-docx")
+    (tmp_path / "a_contract.docx").write_bytes(b"not-a-docx")
     (tmp_path / "notes.txt").write_text("قائمة الطعام والمشروبات", encoding="utf-8")
     monkeypatch.setattr(builtins, "__import__", block_docx)
+    monkeypatch.setattr(search, "MAX_FILES", 1)
     docs = search.load_folder(tmp_path)
     assert [name for name, _ in docs] == ["notes.txt"]
+    hits = search.search_folder(str(tmp_path), "الطعام")
+    assert hits and hits[0]["file"] == "notes.txt"
+
+
+def test_search_folder_skips_unreadable_docx(tmp_path):
+    pytest.importorskip("docx")
+    (tmp_path / "broken.docx").write_bytes(b"not-a-docx")
+    (tmp_path / "notes.txt").write_text("قائمة الطعام والمشروبات", encoding="utf-8")
+    assert [name for name, _ in search.load_folder(tmp_path)] == ["notes.txt"]
+    hits = search.search_folder(str(tmp_path), "الطعام")
+    assert hits and hits[0]["file"] == "notes.txt"
 
 
 @pytest.mark.parametrize(
