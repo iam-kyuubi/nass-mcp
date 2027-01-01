@@ -123,6 +123,32 @@ def test_search_folder(tmp_path):
     assert all(h["file"] != "menu.txt" for h in hits)
 
 
+def test_search_folder_docx(tmp_path):
+    docx = pytest.importorskip("docx")
+    doc = docx.Document()
+    doc.add_paragraph("يحق للطرف الأول فَسْخُ العقدِ عند الإخلال")
+    doc.save(tmp_path / "contract.docx")
+    hits = search.search_folder(str(tmp_path), "الفسخ والعقد")
+    assert hits and hits[0]["file"] == "contract.docx"
+
+
+def test_search_folder_skips_docx_without_extra(tmp_path, monkeypatch):
+    import builtins
+
+    real_import = builtins.__import__
+
+    def block_docx(name, *args, **kwargs):
+        if name == "docx":
+            raise ImportError("No module named 'docx'")
+        return real_import(name, *args, **kwargs)
+
+    (tmp_path / "contract.docx").write_bytes(b"not-a-docx")
+    (tmp_path / "notes.txt").write_text("قائمة الطعام والمشروبات", encoding="utf-8")
+    monkeypatch.setattr(builtins, "__import__", block_docx)
+    docs = search.load_folder(tmp_path)
+    assert [name for name, _ in docs] == ["notes.txt"]
+
+
 @pytest.mark.parametrize(
     "before,after,left_cut,right_cut",
     [(0, 16, False, True), (8, 8, True, True), (16, 0, True, False)],

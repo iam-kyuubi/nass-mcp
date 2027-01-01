@@ -111,6 +111,12 @@ git clone https://github.com/iam-kyuubi/nass-mcp && cd nass-mcp
 pip install -e ".[dev]" && pytest && python -m bench.run_all --check
 ```
 
+To let `search_folder` read `.docx` files:
+
+```bash
+pip install "nass-mcp[docx]"
+```
+
 ## My role
 
 I built it alone: the tool design, the normalization and dialect code (adapted from my earlier Arabic RAG work), the number speller, the benchmark harness and the CI gate.

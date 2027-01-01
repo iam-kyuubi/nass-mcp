@@ -1,4 +1,4 @@
-"""Arabic-aware BM25 search over a folder of .txt / .md files."""
+"""Arabic-aware BM25 search over a folder of .txt / .md (and optional .docx) files."""
 
 from __future__ import annotations
 
@@ -9,7 +9,7 @@ from pathlib import Path
 from .bm25 import BM25
 from .normalize import iter_token_spans, tokenize
 
-EXTS = {".txt", ".md"}
+EXTS = {".txt", ".md", ".docx"}
 MAX_FILES = 5000
 MAX_BYTES = 2_000_000
 CHUNK_WORDS = 120
@@ -33,11 +33,25 @@ def _scan_folder(root: Path) -> tuple[list[Path], tuple[tuple[str, int, int], ..
     return files, sig
 
 
+def _read_docx(path: Path) -> str | None:
+    try:
+        from docx import Document
+    except ImportError:
+        return None
+    doc = Document(path)
+    return "\n".join(p.text for p in doc.paragraphs)
+
+
 def _load_files(files: list[Path], sig: tuple[tuple[str, int, int], ...]) -> list[tuple[str, str]]:
     docs: list[tuple[str, str]] = []
     for p, (rel, _, size) in zip(files, sig, strict=True):
         if size <= MAX_BYTES:
-            text = p.read_text(encoding="utf-8", errors="replace")
+            if p.suffix.lower() == ".docx":
+                text = _read_docx(p)
+                if text is None:
+                    continue
+            else:
+                text = p.read_text(encoding="utf-8", errors="replace")
             docs += [(rel, c) for c in _chunks(text)]
     return docs
 
