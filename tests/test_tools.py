@@ -169,18 +169,20 @@ def test_search_folder_skips_unreadable_docx(tmp_path):
 
 
 def test_search_folder_skips_docx_over_decompressed_limit(tmp_path, monkeypatch):
-    import zipfile
-
     docx = pytest.importorskip("docx")
     search._FOLDER_CACHE.clear()
     doc = docx.Document()
     doc.add_paragraph("يحق للطرف الأول فَسْخُ العقدِ عند الإخلال")
     doc.save(tmp_path / "contract.docx")
-    with zipfile.ZipFile(tmp_path / "bomb.docx", "w", compression=zipfile.ZIP_DEFLATED) as zf:
-        zf.writestr("word/document.xml", "A" * 1_200_000)
-    assert (tmp_path / "bomb.docx").stat().st_size < 10_000
+    oversized = docx.Document()
+    oversized.add_paragraph("A" * 500_000)
+    oversized_path = tmp_path / "oversized.docx"
+    oversized.save(oversized_path)
+    assert oversized_path.stat().st_size < search.MAX_BYTES
+    text, failed = search._read_docx(oversized_path)
+    assert text is not None and not failed
     monkeypatch.setattr(search, "MAX_DOCX_BYTES", 1_000_000)
-    assert search._read_docx(tmp_path / "bomb.docx") == (None, False)
+    assert search._read_docx(oversized_path) == (None, False)
     hits = search.search_folder(str(tmp_path), "العقد")
     assert hits and hits[0]["file"] == "contract.docx"
     assert tmp_path.resolve() in search._FOLDER_CACHE
