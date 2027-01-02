@@ -123,6 +123,100 @@ def test_search_folder(tmp_path):
     assert all(h["file"] != "menu.txt" for h in hits)
 
 
+def test_search_folder_docx(tmp_path):
+    docx = pytest.importorskip("docx")
+    doc = docx.Document()
+    doc.add_paragraph("يحق للطرف الأول فَسْخُ العقدِ عند الإخلال")
+    doc.save(tmp_path / "contract.docx")
+    hits = search.search_folder(str(tmp_path), "الفسخ والعقد")
+    assert hits and hits[0]["file"] == "contract.docx"
+
+
+def test_search_folder_skips_docx_without_extra(tmp_path, monkeypatch):
+    import builtins
+
+    real_import = builtins.__import__
+
+    def block_docx(name, *args, **kwargs):
+        if name == "docx":
+            raise ImportError("No module named 'docx'")
+        return real_import(name, *args, **kwargs)
+
+    (tmp_path / "a_contract.docx").write_bytes(b"not-a-docx")
+    (tmp_path / "notes.txt").write_text("قائمة الطعام والمشروبات", encoding="utf-8")
+    monkeypatch.setattr(builtins, "__import__", block_docx)
+    monkeypatch.setattr(search, "MAX_FILES", 1)
+    docs = search.load_folder(tmp_path)
+    assert [name for name, _ in docs] == ["notes.txt"]
+    hits = search.search_folder(str(tmp_path), "الطعام")
+    assert hits and hits[0]["file"] == "notes.txt"
+
+
+def test_search_folder_skips_unreadable_docx(tmp_path):
+    import zipfile
+
+    pytest.importorskip("docx")
+    search._FOLDER_CACHE.clear()
+    (tmp_path / "broken.docx").write_bytes(b"not-a-docx")
+    with zipfile.ZipFile(tmp_path / "not_word.docx", "w") as zf:
+        zf.writestr("hello.txt", "plain zip")
+    (tmp_path / "~$open.docx").write_bytes(b"owner-lock")
+    (tmp_path / "notes.txt").write_text("قائمة الطعام والمشروبات", encoding="utf-8")
+    assert [name for name, _ in search.load_folder(tmp_path)] == ["notes.txt"]
+    hits = search.search_folder(str(tmp_path), "الطعام")
+    assert hits and hits[0]["file"] == "notes.txt"
+    assert tmp_path.resolve() in search._FOLDER_CACHE
+
+
+def test_search_folder_skips_docx_over_decompressed_limit(tmp_path, monkeypatch):
+    docx = pytest.importorskip("docx")
+    search._FOLDER_CACHE.clear()
+    doc = docx.Document()
+    doc.add_paragraph("يحق للطرف الأول فَسْخُ العقدِ عند الإخلال")
+    doc.save(tmp_path / "contract.docx")
+    oversized = docx.Document()
+    oversized.add_paragraph("A" * 500_000)
+    oversized_path = tmp_path / "oversized.docx"
+    oversized.save(oversized_path)
+    assert oversized_path.stat().st_size < search.MAX_BYTES
+    text, failed = search._read_docx(oversized_path)
+    assert text is not None and not failed
+    monkeypatch.setattr(search, "MAX_DOCX_BYTES", 1_000_000)
+    assert search._read_docx(oversized_path) == (None, False)
+    hits = search.search_folder(str(tmp_path), "العقد")
+    assert hits and hits[0]["file"] == "contract.docx"
+    assert tmp_path.resolve() in search._FOLDER_CACHE
+
+
+def test_search_folder_does_not_cache_docx_read_failure(tmp_path, monkeypatch):
+    docx = pytest.importorskip("docx")
+    search._FOLDER_CACHE.clear()
+    doc = docx.Document()
+    doc.add_paragraph("يحق للطرف الأول فَسْخُ العقدِ عند الإخلال")
+    doc.save(tmp_path / "contract.docx")
+    (tmp_path / "notes.txt").write_text("قائمة الطعام والمشروبات", encoding="utf-8")
+
+    real_document = docx.Document
+    calls = 0
+
+    def flaky_document(path):
+        nonlocal calls
+        calls += 1
+        if calls == 1:
+            raise PermissionError("temporary read failure")
+        return real_document(path)
+
+    monkeypatch.setattr(docx, "Document", flaky_document)
+
+    hits = search.search_folder(str(tmp_path), "الطعام")
+    assert hits and hits[0]["file"] == "notes.txt"
+    assert tmp_path.resolve() not in search._FOLDER_CACHE
+
+    hits = search.search_folder(str(tmp_path), "الفسخ والعقد")
+    assert hits and hits[0]["file"] == "contract.docx"
+    assert tmp_path.resolve() in search._FOLDER_CACHE
+
+
 @pytest.mark.parametrize(
     "before,after,left_cut,right_cut",
     [(0, 16, False, True), (8, 8, True, True), (16, 0, True, False)],
