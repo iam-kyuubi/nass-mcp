@@ -153,14 +153,36 @@ def test_search_folder_skips_docx_without_extra(tmp_path, monkeypatch):
 
 
 def test_search_folder_skips_unreadable_docx(tmp_path):
+    import zipfile
+
     pytest.importorskip("docx")
     search._FOLDER_CACHE.clear()
     (tmp_path / "broken.docx").write_bytes(b"not-a-docx")
+    with zipfile.ZipFile(tmp_path / "not_word.docx", "w") as zf:
+        zf.writestr("hello.txt", "plain zip")
     (tmp_path / "~$open.docx").write_bytes(b"owner-lock")
     (tmp_path / "notes.txt").write_text("قائمة الطعام والمشروبات", encoding="utf-8")
     assert [name for name, _ in search.load_folder(tmp_path)] == ["notes.txt"]
     hits = search.search_folder(str(tmp_path), "الطعام")
     assert hits and hits[0]["file"] == "notes.txt"
+    assert tmp_path.resolve() in search._FOLDER_CACHE
+
+
+def test_search_folder_skips_docx_over_decompressed_limit(tmp_path, monkeypatch):
+    import zipfile
+
+    docx = pytest.importorskip("docx")
+    search._FOLDER_CACHE.clear()
+    doc = docx.Document()
+    doc.add_paragraph("يحق للطرف الأول فَسْخُ العقدِ عند الإخلال")
+    doc.save(tmp_path / "contract.docx")
+    with zipfile.ZipFile(tmp_path / "bomb.docx", "w", compression=zipfile.ZIP_DEFLATED) as zf:
+        zf.writestr("word/document.xml", "A" * 1_200_000)
+    assert (tmp_path / "bomb.docx").stat().st_size < 10_000
+    monkeypatch.setattr(search, "MAX_DOCX_BYTES", 1_000_000)
+    assert search._read_docx(tmp_path / "bomb.docx") == (None, False)
+    hits = search.search_folder(str(tmp_path), "العقد")
+    assert hits and hits[0]["file"] == "contract.docx"
     assert tmp_path.resolve() in search._FOLDER_CACHE
 
 

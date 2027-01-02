@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import io
 import threading
 import zipfile
 from collections import OrderedDict
@@ -13,6 +14,7 @@ from .normalize import iter_token_spans, tokenize
 EXTS = {".txt", ".md", ".docx"}
 MAX_FILES = 5000
 MAX_BYTES = 2_000_000
+MAX_DOCX_BYTES = MAX_BYTES * 5
 CHUNK_WORDS = 120
 SNIPPET_CHARS = 300
 CACHE_MAX_FOLDERS = 4
@@ -55,12 +57,27 @@ def _read_docx(path: Path) -> tuple[str | None, bool]:
     except ImportError:
         return None, False
     try:
-        doc = Document(path)
+        with path.open("rb") as fh:
+            raw = fh.read(MAX_BYTES + 1)
+        if len(raw) > MAX_BYTES:
+            return None, False
+        # Stream every member so attacker-controlled ZIP file_size headers cannot bypass the cap.
+        with zipfile.ZipFile(io.BytesIO(raw)) as zf:
+            total = 0
+            for info in zf.infolist():
+                with zf.open(info) as member:
+                    while chunk := member.read(65_536):
+                        total += len(chunk)
+                        if total > MAX_DOCX_BYTES:
+                            return None, False
+        doc = Document(io.BytesIO(raw))
         return "\n".join(p.text for p in doc.paragraphs), False
-    except zipfile.BadZipFile:
-        return None, False
-    except Exception:
+    except OSError:
         return None, True
+    except MemoryError:
+        raise
+    except Exception:
+        return None, False
 
 
 def _load_files(
